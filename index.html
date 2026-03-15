@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ShopEasy POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary:#1a56db; --primary-dk:#1240ab; --primary-lt:#e8f0fe;
+  --green:#0ea271; --green-dk:#057a55; --green-lt:#def7ec;
+  --red:#e02424; --red-lt:#fde8e8;
+  --amber:#e3a008; --amber-lt:#fdf6b2;
+  --purple:#7e3af2; --purple-lt:#edebfe;
+  --orange:#ff5a1f; --orange-lt:#feecdc;
+  --g50:#f9fafb; --g100:#f3f4f6; --g200:#e5e7eb; --g300:#d1d5db;
+  --g400:#9ca3af; --g500:#6b7280; --g600:#4b5563; --g700:#374151;
+  --g800:#1f2937; --g900:#111827;
+  --r:12px; --rs:8px; --rl:16px;
+  --sh:0 1px 3px rgba(0,0,0,.1); --shm:0 4px 12px rgba(0,0,0,.12);
+  --font:'Sarabun',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{height:100%;overflow:hidden}
+body{height:100%;font-family:var(--font);background:var(--g100);color:var(--g900);overflow:hidden}
+button{cursor:pointer;border:none;outline:none;font-family:var(--font);transition:all .15s}
+input,select,textarea{font-family:var(--font);outline:none}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:var(--g300);border-radius:3px}
+
+.screen{display:none;position:fixed;inset:0;flex-direction:column;background:var(--g100)}
+.screen.on{display:flex}
+
+/* LOADING */
+#sLoad{background:var(--primary);align-items:center;justify-content:center;gap:0}
+.load-logo{font-size:2.6rem;font-weight:800;color:#fff;letter-spacing:-1px}
+.load-sub{color:rgba(255,255,255,.75);font-size:.9rem;margin:5px 0 26px}
+.load-bar{width:180px;height:4px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden}
+.load-fill{height:100%;background:#fff;border-radius:4px;animation:fill 1.6s ease forwards}
+@keyframes fill{from{width:0}to{width:100%}}
+
+/* AUTH */
+.auth-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:linear-gradient(135deg,#1a56db 0%,#7e3af2 100%);overflow-y:auto}
+.auth-box{background:#fff;border-radius:20px;padding:28px 24px;width:100%;max-width:400px;
+  box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.auth-logo{text-align:center;margin-bottom:24px}
+.auth-logo h1{font-size:1.7rem;font-weight:800;color:var(--primary)}
+.auth-logo p{color:var(--g500);font-size:.85rem;margin-top:3px}
+.fg{margin-bottom:13px}
+.fg label{display:block;font-size:.8rem;font-weight:700;color:var(--g700);margin-bottom:4px}
+.fg input,.fg select{width:100%;padding:10px 13px;border:2px solid var(--g200);border-radius:var(--rs);font-size:.95rem}
+.fg input:focus,.fg select:focus{border-color:var(--primary)}
+.btn-auth{width:100%;padding:12px;background:var(--primary);color:#fff;border-radius:var(--rs);
+  font-size:1rem;font-weight:700;margin-top:3px}
+.btn-auth:active{transform:scale(.98)}
+.auth-foot{text-align:center;margin-top:12px;font-size:.8rem;color:var(--g500)}
+.auth-foot a{color:var(--primary);font-weight:700;cursor:pointer}
+.auth-err{background:var(--red-lt);color:var(--red);padding:8px 12px;border-radius:7px;
+  font-size:.8rem;margin-bottom:11px;display:none}
+.hint-box{margin-top:12px;padding:9px 13px;background:var(--g50);border-radius:7px;
+  font-size:.73rem;color:var(--g500);line-height:1.6}
+
+/* APP SHELL */
+#sApp{flex-direction:column}
+.topbar{height:52px;background:var(--primary);color:#fff;display:flex;
+  align-items:center;padding:0 11px;gap:7px;flex-shrink:0}
+.tb-logo{font-size:1.05rem;font-weight:800;flex:1;white-space:nowrap}
+.tb-time{font-size:.78rem;font-weight:600;opacity:.9;white-space:nowrap}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;flex-shrink:0}
+.sync-dot.spin{animation:blink 1s infinite;background:#fbbf24}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.tb-user{font-size:.72rem;text-align:right;line-height:1.3;min-width:0}
+.tb-user strong{display:block;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:88px}
+.btn-out{background:rgba(255,255,255,.2);color:#fff;padding:5px 9px;border-radius:7px;
+  font-size:.72rem;font-weight:700;white-space:nowrap;flex-shrink:0}
+
+.shift-bar{background:var(--green-lt);border-bottom:1px solid #a7f3d0;padding:5px 11px;
+  display:flex;align-items:center;gap:7px;font-size:.75rem;color:var(--green-dk);flex-shrink:0}
+.sh-dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0}
+.sh-info{flex:1;font-weight:600;font-size:.73rem}
+.btn-sh{padding:4px 11px;border-radius:20px;font-size:.72rem;font-weight:700;color:#fff;white-space:nowrap;flex-shrink:0}
+
+.nav{height:50px;background:#fff;border-bottom:2px solid var(--g200);
+  display:flex;flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.ntab{flex:1;min-width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1px;font-size:.67rem;font-weight:700;color:var(--g500);border-bottom:3px solid transparent;
+  cursor:pointer;padding:4px 5px;white-space:nowrap;transition:all .15s}
+.ntab .ni{font-size:1.1rem}
+.ntab:hover{color:var(--primary);background:var(--primary-lt)}
+.ntab.on{color:var(--primary);border-bottom-color:var(--primary);background:var(--primary-lt)}
+
+.page{display:none;flex:1;overflow:hidden;flex-direction:column}
+.page.on{display:flex}
+.ph{padding:13px 14px 10px;background:#fff;border-bottom:1px solid var(--g200);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.ph h2{font-size:1.05rem;font-weight:800}
+.pc{flex:1;overflow-y:auto;padding:11px}
+
+/* ════ POS ════ */
+#pgPOS{position:relative}
+
+/* Mobile tab switcher */
+.pos-tabs{display:flex;background:#fff;border-bottom:2px solid var(--g200);flex-shrink:0}
+.ptab{flex:1;padding:10px 6px;text-align:center;font-size:.88rem;font-weight:700;
+  color:var(--g500);border-bottom:3px solid transparent;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px}
+.ptab.on{color:var(--primary);border-bottom-color:var(--primary);background:var(--primary-lt)}
+.ptab .cbadge{background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;font-size:.72rem}
+
+/* Desktop: show both side by side */
+@media(min-width:768px){
+  .pos-tabs{display:none}
+  #pgPOS{flex-direction:row !important}
+  #posProds{display:flex !important;width:58%;border-right:2px solid var(--g200)}
+  #posCartPanel{display:flex !important;width:42%}
+}
+@media(min-width:1100px){
+  #posProds{width:63%}
+  #posCartPanel{width:37%}
+}
+
+/* Product panel */
+#posProds{flex:1;overflow:hidden;flex-direction:column;display:none}
+#posProds.on{display:flex}
+.pos-srch{padding:9px 11px;background:#fff;border-bottom:1px solid var(--g200);display:flex;gap:7px;flex-shrink:0}
+.pos-srch input{flex:1;padding:9px 12px;border:2px solid var(--g200);border-radius:var(--rs);font-size:.88rem}
+.pos-srch input:focus{border-color:var(--primary)}
+.cat-bar{padding:7px 11px;background:#fff;border-bottom:1px solid var(--g200);
+  display:flex;gap:6px;overflow-x:auto;flex-shrink:0;scrollbar-width:none}
+.cat-bar::-webkit-scrollbar{display:none}
+.cbt{padding:5px 12px;border-radius:20px;font-size:.76rem;font-weight:700;white-space:nowrap;
+  background:var(--g100);color:var(--g600);border:1.5px solid var(--g200);cursor:pointer;transition:all .1s}
+.cbt.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.pgrid{flex:1;overflow-y:auto;padding:9px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.pcard{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:8px;
+  cursor:pointer;border:2px solid transparent;transition:all .15s;display:flex;flex-direction:column;min-height:120px}
+.pcard:active{transform:scale(.94);border-color:var(--primary)}
+.pcard.oos{opacity:.4;pointer-events:none}
+.pimg{width:100%;height:58px;border-radius:7px;background:var(--g100);
+  display:flex;align-items:center;justify-content:center;font-size:1.7rem;overflow:hidden;flex-shrink:0}
+.pimg img{width:100%;height:100%;object-fit:cover;border-radius:7px}
+.pname{font-size:.74rem;font-weight:700;margin-top:5px;color:var(--g800);line-height:1.25;flex:1}
+.pprice{font-size:.9rem;font-weight:800;color:var(--primary);margin-top:3px}
+.pstk{font-size:.66rem;color:var(--g400);margin-top:1px}
+.pstk.lo{color:var(--red)}
+.eg-box{grid-column:1/-1;text-align:center;padding:32px 20px;color:var(--g400)}
+.eg-box .ee{font-size:2.2rem;margin-bottom:6px}
+
+/* Cart panel */
+#posCartPanel{flex:1;overflow:hidden;flex-direction:column;display:none}
+#posCartPanel.on{display:flex}
+.cart-hd{padding:9px 13px;background:#fff;border-bottom:1px solid var(--g200);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.cart-hd-l{font-size:.92rem;font-weight:800;color:var(--g800)}
+.btn-clr{background:var(--red-lt);color:var(--red);padding:6px 12px;border-radius:7px;font-size:.78rem;font-weight:700}
+.mb-bar{padding:7px 11px;background:var(--purple-lt);border-bottom:1px solid #c4b5fd;
+  display:flex;align-items:center;gap:6px;flex-shrink:0}
+.mb-bar span{font-size:.76rem;font-weight:800;color:var(--purple);white-space:nowrap}
+.mb-bar input{flex:1;padding:6px 10px;border:1.5px solid var(--g300);border-radius:7px;font-size:.8rem}
+.btn-mbs{background:var(--purple);color:#fff;padding:6px 10px;border-radius:7px;font-size:.76rem;font-weight:700;white-space:nowrap}
+.mb-found{padding:3px 11px 5px;background:var(--purple-lt);font-size:.76rem;color:var(--purple);font-weight:700;display:none;flex-shrink:0}
+.disc-bar{padding:6px 11px;border-bottom:1px solid var(--g200);display:flex;align-items:center;gap:6px;flex-shrink:0;background:#fff}
+.disc-bar label{font-size:.76rem;color:var(--g600);white-space:nowrap;font-weight:600}
+.disc-bar input{width:68px;padding:5px 8px;border:1.5px solid var(--g200);border-radius:7px;font-size:.82rem;text-align:center}
+.disc-bar select{padding:5px 8px;border:1.5px solid var(--g200);border-radius:7px;font-size:.8rem}
+.cart-list{flex:1;overflow-y:auto;padding:7px 9px}
+.ci{background:var(--g50);border-radius:9px;padding:8px 10px;margin-bottom:6px;
+  display:flex;align-items:center;gap:7px}
+.ci-info{flex:1;min-width:0}
+.ci-name{font-size:.8rem;font-weight:700;color:var(--g800);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-up{font-size:.72rem;color:var(--g500)}
+.ci-ctrl{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.qb{width:28px;height:28px;border-radius:7px;font-size:.95rem;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.qb.m{background:var(--red-lt);color:var(--red)}
+.qb.p{background:var(--primary-lt);color:var(--primary)}
+.qb:active{transform:scale(.88)}
+.qn{min-width:20px;text-align:center;font-weight:800;font-size:.9rem}
+.ci-tot{font-size:.88rem;font-weight:800;color:var(--primary);min-width:55px;text-align:right;flex-shrink:0}
+.cart-empty{text-align:center;padding:30px 16px;color:var(--g400)}
+.cart-empty .ce{font-size:2.2rem;margin-bottom:6px}
+.cart-empty p{font-size:.85rem;line-height:1.6}
+
+/* PAYMENT PANEL — key fix: make scrollable, always visible */
+.pay-panel{background:#fff;border-top:2px solid var(--g200);flex-shrink:0;padding:8px 11px 10px;overflow-y:auto}
+.sum-row{display:flex;justify-content:space-between;font-size:.83rem;margin-bottom:4px;color:var(--g700)}
+.sum-row.disc{color:var(--green)}
+.sum-row.tot{font-size:1.1rem;font-weight:800;color:var(--primary);border-top:2px solid var(--g200);padding-top:7px;margin-top:3px}
+.sum-row.chg{font-size:.9rem;font-weight:700;color:var(--green)}
+.pay-mths{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 7px}
+.pmb{padding:9px;border-radius:8px;font-size:.85rem;font-weight:800;border:2px solid var(--g200);
+  background:#fff;color:var(--g700);transition:all .15s}
+.pmb:active{transform:scale(.95)}
+.pmb.on{border-color:var(--primary);background:var(--primary);color:#fff}
+.cash-row{display:flex;gap:6px;margin-bottom:6px}
+.cash-row input{flex:1;padding:9px 11px;border:2px solid var(--g200);border-radius:7px;
+  font-size:1rem;font-weight:700;text-align:right}
+.cash-row input:focus{border-color:var(--primary)}
+.qc-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px}
+.qcb{padding:5px 9px;border-radius:6px;font-size:.75rem;font-weight:700;
+  background:var(--g100);color:var(--g700);border:1px solid var(--g200)}
+.qcb:active{background:var(--primary-lt);color:var(--primary)}
+.trans-note{background:var(--primary-lt);border-radius:7px;padding:9px;text-align:center;
+  font-size:.8rem;color:var(--primary);font-weight:700;margin-bottom:7px}
+.btn-pay{width:100%;padding:14px;background:var(--green);color:#fff;border-radius:var(--r);
+  font-size:1rem;font-weight:800;box-shadow:0 4px 14px rgba(14,162,113,.35)}
+.btn-pay:active{transform:scale(.98)}
+.btn-pay:disabled{background:var(--g300);box-shadow:none;cursor:not-allowed}
+
+/* ── COMMON ── */
+.btn-p{background:var(--primary);color:#fff;padding:8px 16px;border-radius:var(--rs);font-size:.85rem;font-weight:700}
+.btn-p:active{transform:scale(.97)}
+.btn-d{background:var(--red-lt);color:var(--red);padding:6px 11px;border-radius:var(--rs);font-size:.8rem;font-weight:700}
+.btn-s{background:var(--green);color:#fff;padding:8px 16px;border-radius:var(--rs);font-size:.85rem;font-weight:700}
+.btn-w{background:var(--amber-lt);color:var(--amber);padding:6px 11px;border-radius:var(--rs);font-size:.8rem;font-weight:700}
+.card{background:#fff;border-radius:var(--r);box-shadow:var(--sh);border:1px solid var(--g200);overflow:hidden}
+.card-h{padding:12px 15px;border-bottom:1px solid var(--g100);font-size:.92rem;font-weight:800}
+.card-b{padding:13px 15px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:9px;margin-bottom:12px}
+.sc{background:#fff;border-radius:var(--r);padding:13px 15px;box-shadow:var(--sh);border:1px solid var(--g200);display:flex;align-items:center;gap:10px}
+.si{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0}
+.sv{font-size:1.15rem;font-weight:800}.sl{font-size:.72rem;color:var(--g500);margin-top:1px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+thead{background:var(--g50)}
+th{padding:9px 12px;text-align:left;font-weight:700;color:var(--g600);border-bottom:2px solid var(--g200);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--g100)}
+tbody tr:hover{background:var(--g50)}
+td{padding:9px 12px;color:var(--g700);vertical-align:middle}
+.fg2{margin-bottom:12px}
+.fg2 label{display:block;font-size:.78rem;font-weight:700;color:var(--g700);margin-bottom:4px}
+.fg2 input,.fg2 select,.fg2 textarea{width:100%;padding:8px 11px;border:2px solid var(--g200);border-radius:var(--rs);font-size:.88rem}
+.fg2 input:focus,.fg2 select:focus{border-color:var(--primary)}
+.fr2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media(max-width:480px){.fr2{grid-template-columns:1fr}}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.7rem;font-weight:700}
+.bp{background:var(--primary-lt);color:var(--primary-dk)}
+.bg{background:var(--green-lt);color:var(--green-dk)}
+.br{background:var(--red-lt);color:var(--red)}
+.bw{background:var(--amber-lt);color:var(--amber)}
+.bx{background:var(--g100);color:var(--g600)}
+.helper{font-size:.73rem;color:var(--g500);margin-top:3px}
+.pcalc{background:var(--green-lt);border-radius:7px;padding:7px 11px;font-size:.8rem;color:var(--green-dk);font-weight:700;margin-top:5px}
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;display:none;align-items:center;justify-content:center;padding:14px}
+.modal-ov.on{display:flex}
+.modal{background:#fff;border-radius:var(--rl);padding:22px;width:100%;max-width:450px;max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.mh h3{font-size:1.05rem;font-weight:800}
+.mc{width:30px;height:30px;border-radius:7px;background:var(--g100);color:var(--g600);font-size:1rem;display:flex;align-items:center;justify-content:center}
+.mf{display:flex;gap:8px;margin-top:18px}
+.mf button{flex:1;padding:10px;border-radius:var(--rs);font-size:.9rem;font-weight:700}
+.receipt{font-family:'Courier New',monospace;font-size:.8rem;line-height:1.6}
+.rt{text-align:center;font-size:.98rem;font-weight:800;margin-bottom:3px}
+.rln{border-top:1px dashed var(--g300);margin:6px 0}
+.rr{display:flex;justify-content:space-between;margin:2px 0}
+.rtot{font-size:.95rem;font-weight:800}
+.toast-c{position:fixed;top:60px;right:11px;z-index:9999;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.toast{background:var(--g900);color:#fff;padding:9px 15px;border-radius:var(--r);font-size:.82rem;font-weight:600;
+  box-shadow:var(--shm);animation:tin .3s ease;max-width:250px}
+.toast.s{background:var(--green)}.toast.e{background:var(--red)}.toast.w{background:var(--amber);color:var(--g900)}
+@keyframes tin{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+.low-warn{background:var(--amber-lt);border:1px solid var(--amber);border-radius:8px;padding:9px 13px;margin-bottom:11px;font-size:.8rem;color:var(--amber);display:none}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="sLoad" class="screen on">
+  <div class="load-logo">🛒 ShopEasy POS</div>
+  <div class="load-sub">ระบบขายหน้าร้านสำหรับร้านค้าสะดวกซื้อ</div>
+  <div class="load-bar"><div class="load-fill"></div></div>
+</div>
+
+<!-- LOGIN -->
+<div id="sLogin" class="screen">
+  <div class="auth-wrap">
+    <div class="auth-box">
+      <div class="auth-logo"><h1>🛒 ShopEasy POS</h1><p>ระบบขายหน้าร้านครบวงจร</p></div>
+      <div id="loginErr" class="auth-err"></div>
+      <div class="fg"><label>ชื่อผู้ใช้</label><input id="lUser" type="text" placeholder="ชื่อผู้ใช้" autocomplete="username"></div>
+      <div class="fg"><label>รหัสผ่าน</label><input id="lPass" type="password" placeholder="รหัสผ่าน" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <button class="btn-auth" onclick="doLogin()">เข้าสู่ระบบ</button>
+      <div class="auth-foot">ยังไม่มีบัญชี? <a onclick="showScr('sReg')">สมัครสมาชิก</a></div>
+      <div class="hint-box">💡 บัญชีทดสอบ: <strong>admin / admin123</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER -->
+<div id="sReg" class="screen">
+  <div class="auth-wrap">
+    <div class="auth-box">
+      <div class="auth-logo"><h1>📋 สมัครสมาชิก</h1></div>
+      <div class="fr2">
+        <div class="fg"><label>ชื่อ</label><input id="rFN" placeholder="ชื่อ"></div>
+        <div class="fg"><label>นามสกุล</label><input id="rLN" placeholder="นามสกุล"></div>
+      </div>
+      <div class="fg"><label>ชื่อผู้ใช้</label><input id="rUN" placeholder="ชื่อผู้ใช้"></div>
+      <div class="fg"><label>รหัสผ่าน (6+ ตัว)</label><input id="rPW" type="password" placeholder="รหัสผ่าน"></div>
+      <div class="fg"><label>บทบาท</label>
+        <select id="rRole"><option value="cashier">👷 พนักงานขาย</option><option value="admin">⭐ ผู้ดูแลระบบ</option></select></div>
+      <div class="fg"><label>รหัสผู้ดูแล (เฉพาะ Admin)</label>
+        <input id="rAC" type="password" placeholder="admin999"><div class="helper">ใส่เฉพาะกรณีสมัครเป็น Admin</div></div>
+      <div style="display:flex;gap:8px;margin-top:5px">
+        <button class="btn-auth" style="flex:1" onclick="doReg()">สมัครสมาชิก</button>
+        <button onclick="showScr('sLogin')" style="flex:1;padding:12px;background:var(--g100);color:var(--g700);border-radius:var(--rs);font-weight:700">ย้อนกลับ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="sApp" class="screen">
+  <div class="topbar">
+    <div class="tb-logo">🛒 ShopEasy POS</div>
+    <div class="tb-time" id="tbTime">00:00</div>
+    <div class="sync-dot" id="sdt"></div>
+    <div class="tb-user"><strong id="tbName">-</strong><span id="tbRole">-</span></div>
+    <button class="btn-out" onclick="doLogout()">ออก</button>
+  </div>
+  <div class="shift-bar">
+    <div class="sh-dot"></div>
+    <div class="sh-info" id="shInfo">ยังไม่ได้เริ่มกะ</div>
+    <button class="btn-sh" id="shBtn" onclick="toggleShift()">เริ่มกะ</button>
+  </div>
+  <div class="nav">
+    <div class="ntab on" onclick="goPage('pgPOS',this)"><span class="ni">🛒</span>ขายสินค้า</div>
+    <div class="ntab" onclick="goPage('pgProd',this)"><span class="ni">📦</span>สินค้า</div>
+    <div class="ntab" onclick="goPage('pgStock',this)"><span class="ni">🏭</span>สต็อก</div>
+    <div class="ntab" onclick="goPage('pgCat',this)"><span class="ni">🏷️</span>หมวดหมู่</div>
+    <div class="ntab" onclick="goPage('pgMem',this)"><span class="ni">👤</span>สมาชิก</div>
+    <div class="ntab" onclick="goPage('pgRpt',this)"><span class="ni">📊</span>รายงาน</div>
+    <div class="ntab adm" onclick="goPage('pgStaff',this)"><span class="ni">👥</span>พนักงาน</div>
+    <div class="ntab adm" onclick="goPage('pgSet',this)"><span class="ni">⚙️</span>ตั้งค่า</div>
+  </div>
+
+  <!-- POS -->
+  <div id="pgPOS" class="page on">
+    <div class="pos-tabs">
+      <div class="ptab on" id="ptP" onclick="posTab('P')">🏪 เลือกสินค้า</div>
+      <div class="ptab" id="ptC" onclick="posTab('C')">🛒 ตะกร้า &amp; ชำระเงิน <span class="cbadge" id="cBadge">0</span></div>
+    </div>
+    <!-- products -->
+    <div id="posProds" class="on">
+      <div class="pos-srch">
+        <input id="srch" type="text" placeholder="🔍 ค้นหาสินค้า / บาร์โค้ด..." oninput="filterP()" autocomplete="off">
+      </div>
+      <div class="cat-bar" id="catBar"><div class="cbt on" onclick="filterCat('all',this)">ทั้งหมด</div></div>
+      <div class="pgrid" id="pgrid"></div>
+    </div>
+    <!-- cart -->
+    <div id="posCartPanel">
+      <div class="cart-hd">
+        <div class="cart-hd-l">🧾 รายการขาย</div>
+        <button class="btn-clr" onclick="clearCart()">ล้างรายการ</button>
+      </div>
+      <div class="mb-bar">
+        <span>👤 สมาชิก</span>
+        <input id="mbSrch" type="text" placeholder="ค้นหาโทร/รหัส..." oninput="srchMb()">
+        <button class="btn-mbs" onclick="clrMb()">ล้าง</button>
+      </div>
+      <div class="mb-found" id="mbFound"></div>
+      <div class="disc-bar">
+        <label>ส่วนลด:</label>
+        <input id="discV" type="number" value="0" min="0" oninput="updSum()">
+        <select id="discT" onchange="updSum()">
+          <option value="bath">฿ บาท</option>
+          <option value="pct">% เปอร์เซ็นต์</option>
+        </select>
+      </div>
+      <div class="cart-list" id="cartList">
+        <div class="cart-empty"><div class="ce">🛒</div><p>ยังไม่มีสินค้า<br>กดแท็บ "เลือกสินค้า" เพื่อเพิ่ม</p></div>
+      </div>
+      <div class="pay-panel">
+        <div class="sum-row"><span>รวม</span><span id="sSub">฿0.00</span></div>
+        <div class="sum-row disc"><span>ส่วนลด</span><span id="sDisc">-฿0.00</span></div>
+        <div class="sum-row tot"><span>💰 ยอดรวม</span><span id="sTot">฿0.00</span></div>
+        <div class="sum-row chg" id="sChgRow" style="display:none"><span>เงินทอน</span><span id="sChg">฿0.00</span></div>
+        <div class="pay-mths">
+          <button class="pmb on" id="pmCash" onclick="setPayM('cash')">💵 เงินสด</button>
+          <button class="pmb" id="pmTrans" onclick="setPayM('transfer')">📲 โอนเงิน</button>
+        </div>
+        <div id="cashSec">
+          <div class="cash-row"><input id="cashIn" type="number" placeholder="รับเงินมา..." oninput="calcChg()" min="0"></div>
+          <div class="qc-row">
+            <button class="qcb" onclick="qc(20)">฿20</button>
+            <button class="qcb" onclick="qc(50)">฿50</button>
+            <button class="qcb" onclick="qc(100)">฿100</button>
+            <button class="qcb" onclick="qc(500)">฿500</button>
+            <button class="qcb" onclick="qc(1000)">฿1,000</button>
+            <button class="qcb" onclick="qcEx()">พอดี</button>
+          </div>
+        </div>
+        <div id="transSec" style="display:none" class="trans-note">📲 ลูกค้าโอนผ่าน PromptPay / QR Code</div>
+        <button class="btn-pay" id="btnPay" onclick="checkout()" disabled>✅ ชำระเงิน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCTS -->
+  <div id="pgProd" class="page">
+    <div class="ph"><h2>📦 จัดการสินค้า</h2><button class="btn-p" onclick="openPM()">+ เพิ่มสินค้า</button></div>
+    <div class="pc">
+      <div style="display:flex;gap:8px;margin-bottom:11px;flex-wrap:wrap">
+        <input id="plSrch" type="text" placeholder="🔍 ค้นหา..." oninput="renderPL()"
+          style="flex:1;min-width:130px;padding:8px 12px;border:2px solid var(--g200);border-radius:var(--rs);font-size:.85rem">
+        <select id="plCat" onchange="renderPL()" style="padding:8px 12px;border:2px solid var(--g200);border-radius:var(--rs);font-size:.85rem"></select>
+      </div>
+      <div id="lowWarn" class="low-warn"></div>
+      <div class="card"><div class="tw">
+        <table><thead><tr><th>รูป</th><th>ชื่อสินค้า</th><th>หมวด</th><th>ทุน</th><th>กำไร</th><th>ราคาขาย</th><th>สต็อก</th><th></th></tr></thead>
+        <tbody id="plBody"></tbody></table></div></div>
+    </div>
+  </div>
+
+  <!-- STOCK -->
+  <div id="pgStock" class="page">
+    <div class="ph"><h2>🏭 รับสินค้าเข้าสต็อก</h2></div>
+    <div class="pc">
+      <div class="card" style="margin-bottom:13px">
+        <div class="card-h">📥 บันทึกรับสินค้า</div>
+        <div class="card-b">
+          <div class="fr2">
+            <div class="fg2"><label>สินค้า</label><select id="stP"><option value="">-- เลือก --</option></select></div>
+            <div class="fg2"><label>จำนวน</label><input id="stQ" type="number" placeholder="0" min="1"></div>
+          </div>
+          <div class="fr2">
+            <div class="fg2"><label>ราคาทุนใหม่</label><input id="stC" type="number" placeholder="ถ้ามีการเปลี่ยน"></div>
+            <div class="fg2"><label>หมายเหตุ</label><input id="stN" placeholder="หมายเหตุ"></div>
+          </div>
+          <button class="btn-s" onclick="addStock()">✅ บันทึก</button>
+        </div>
+      </div>
+      <div class="card"><div class="card-h">📋 ประวัติ</div><div class="tw">
+        <table><thead><tr><th>วันที่</th><th>สินค้า</th><th>จำนวน</th><th>ทุน</th><th>หมายเหตุ</th><th>ผู้บันทึก</th></tr></thead>
+        <tbody id="stBody"></tbody></table></div></div>
+    </div>
+  </div>
+
+  <!-- CATEGORY -->
+  <div id="pgCat" class="page">
+    <div class="ph"><h2>🏷️ หมวดหมู่</h2><button class="btn-p" onclick="openCM()">+ เพิ่ม</button></div>
+    <div class="pc"><div id="catGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:9px"></div></div>
+  </div>
+
+  <!-- MEMBERS -->
+  <div id="pgMem" class="page">
+    <div class="ph"><h2>👤 สมาชิก</h2><button class="btn-p" onclick="openMM()">+ เพิ่มสมาชิก</button></div>
+    <div class="pc">
+      <input id="mlSrch" type="text" placeholder="🔍 ค้นหา..." oninput="renderML()"
+        style="width:100%;padding:8px 12px;border:2px solid var(--g200);border-radius:var(--rs);font-size:.85rem;margin-bottom:11px">
+      <div class="card"><div class="tw">
+        <table><thead><tr><th>ชื่อ</th><th>โทร</th><th>แต้ม</th><th>ยอดซื้อ</th><th>สมัคร</th><th></th></tr></thead>
+        <tbody id="mlBody"></tbody></table></div></div>
+    </div>
+  </div>
+
+  <!-- REPORTS -->
+  <div id="pgRpt" class="page">
+    <div class="ph"><h2>📊 รายงานยอดขาย</h2></div>
+    <div class="pc">
+      <div class="card" style="margin-bottom:11px"><div class="card-b">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+          <div><label style="font-size:.76rem;font-weight:700;color:var(--g600);display:block;margin-bottom:3px">จากวันที่</label><input type="date" id="dFrom" style="padding:7px 10px;border:2px solid var(--g200);border-radius:7px;font-size:.85rem"></div>
+          <div><label style="font-size:.76rem;font-weight:700;color:var(--g600);display:block;margin-bottom:3px">ถึงวันที่</label><input type="date" id="dTo" style="padding:7px 10px;border:2px solid var(--g200);border-radius:7px;font-size:.85rem"></div>
+          <button class="btn-p" onclick="loadRpt()">🔍 ดูรายงาน</button>
+          <button onclick="setTd()" style="padding:7px 12px;background:var(--g100);color:var(--g700);border-radius:var(--rs);font-weight:700;font-size:.8rem">วันนี้</button>
+          <button onclick="setMo()" style="padding:7px 12px;background:var(--g100);color:var(--g700);border-radius:var(--rs);font-weight:700;font-size:.8rem">เดือนนี้</button>
+        </div>
+      </div></div>
+      <div class="stats">
+        <div class="sc"><div class="si" style="background:var(--primary-lt)">💰</div><div><div class="sv" id="rTs">฿0</div><div class="sl">ยอดขายรวม</div></div></div>
+        <div class="sc"><div class="si" style="background:var(--green-lt)">💵</div><div><div class="sv" id="rCa">฿0</div><div class="sl">เงินสด</div></div></div>
+        <div class="sc"><div class="si" style="background:var(--purple-lt)">📲</div><div><div class="sv" id="rTr">฿0</div><div class="sl">โอนเงิน</div></div></div>
+        <div class="sc"><div class="si" style="background:var(--orange-lt)">🧾</div><div><div class="sv" id="rBl">0</div><div class="sl">จำนวนบิล</div></div></div>
+        <div class="sc"><div class="si" style="background:var(--amber-lt)">📦</div><div><div class="sv" id="rIt">0</div><div class="sl">ชิ้นที่ขาย</div></div></div>
+        <div class="sc"><div class="si" style="background:var(--green-lt)">📈</div><div><div class="sv" id="rPr">฿0</div><div class="sl">กำไร</div></div></div>
+      </div>
+      <div class="card" style="margin-bottom:11px"><div class="card-h">📅 สรุปรายวัน</div><div class="tw">
+        <table><thead><tr><th>วันที่</th><th>บิล</th><th>ยอด</th><th>สด</th><th>โอน</th><th>กำไร</th></tr></thead>
+        <tbody id="dayBody"></tbody></table></div></div>
+      <div class="card"><div class="card-h">🧾 รายการทั้งหมด</div><div class="tw">
+        <table><thead><tr><th>เลขที่</th><th>วันที่</th><th>ชำระ</th><th>ยอด</th><th>พนักงาน</th><th></th></tr></thead>
+        <tbody id="txBody"></tbody></table></div></div>
+    </div>
+  </div>
+
+  <!-- STAFF -->
+  <div id="pgStaff" class="page">
+    <div class="ph"><h2>👥 พนักงาน</h2></div>
+    <div class="pc"><div class="card"><div class="tw">
+      <table><thead><tr><th>ชื่อ</th><th>ผู้ใช้</th><th>บทบาท</th><th>กะ</th><th>ชม.</th><th></th></tr></thead>
+      <tbody id="sfBody"></tbody></table></div></div></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="pgSet" class="page">
+    <div class="ph"><h2>⚙️ ตั้งค่า</h2></div>
+    <div class="pc">
+      <div class="card" style="margin-bottom:13px;max-width:540px">
+        <div class="card-h">🏪 ข้อมูลร้าน</div>
+        <div class="card-b">
+          <div class="fg2"><label>ชื่อร้าน</label><input id="sShop" value="ShopEasy Convenience"></div>
+          <div class="fg2"><label>ที่อยู่</label><input id="sAddr" placeholder="ที่อยู่"></div>
+          <div class="fg2"><label>โทรศัพท์</label><input id="sTel" placeholder="เบอร์โทร"></div>
+          <div class="fg2"><label>ข้อความใบเสร็จ</label><input id="sMsg" value="ขอบคุณที่ใช้บริการ 🙏"></div>
+          <div class="fr2">
+            <div class="fg2"><label>แจ้งเตือนสต็อกต่ำกว่า</label><input id="sLow" type="number" value="5" min="1"></div>
+            <div class="fg2"><label>VAT (%)</label><input id="sVat" type="number" value="0"></div>
+          </div>
+          <button class="btn-p" onclick="saveSt()">💾 บันทึกตั้งค่า</button>
+        </div>
+      </div>
+      <div class="card" style="max-width:540px">
+        <div class="card-h">☁️ Google Drive Sync</div>
+        <div class="card-b">
+          <div class="fg2"><label>Google Apps Script URL</label><input id="sGd" placeholder="https://script.google.com/..."><div class="helper">Deploy จาก Google Apps Script แล้วใส่ URL ที่นี่</div></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-p" onclick="saveGd()">🔗 บันทึก</button>
+            <button onclick="testGd()" style="padding:8px 13px;background:var(--g100);color:var(--g700);border-radius:var(--rs);font-weight:700">🧪 ทดสอบ</button>
+          </div>
+          <div style="margin-top:13px;padding:11px;background:var(--primary-lt);border-radius:8px;font-size:.76rem;color:var(--primary-dk);line-height:1.8">
+            <strong>📋 วิธีตั้งค่า Google Drive:</strong><br>
+            1. สร้าง Google Sheets ใหม่<br>
+            2. ไปที่ Extensions → Apps Script<br>
+            3. วาง script → Deploy เป็น Web App<br>
+            4. Copy URL มาใส่ด้านบน
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-c" id="toastC"></div>
+
+<!-- Product Modal -->
+<div class="modal-ov" id="mProd">
+  <div class="modal">
+    <div class="mh"><h3 id="mProdT">เพิ่มสินค้า</h3><button class="mc" onclick="closeM('mProd')">✕</button></div>
+    <div class="fg2"><label>ชื่อสินค้า *</label><input id="pN" placeholder="ชื่อสินค้า"></div>
+    <div class="fg2"><label>หมวดหมู่ *</label><select id="pCt"></select></div>
+    <div class="fg2"><label>รูปสินค้า</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="pEm" placeholder="📦 Emoji" style="width:85px;text-align:center;font-size:1.3rem">
+        <span style="color:var(--g400)">หรือ</span>
+        <label style="cursor:pointer;background:var(--primary-lt);color:var(--primary);padding:6px 11px;border-radius:7px;font-size:.8rem;font-weight:700">
+          📷 อัปโหลด<input type="file" id="pImg" accept="image/*" style="display:none" onchange="prevImg(event)"></label>
+      </div>
+      <div id="pImgPrev" style="display:none;margin-top:6px;align-items:center;gap:7px">
+        <img id="pImgEl" style="width:52px;height:52px;border-radius:7px;object-fit:cover">
+        <button onclick="clrImg()" style="color:var(--red);font-size:.75rem;background:none;cursor:pointer">ลบรูป</button>
+      </div>
+    </div>
+    <div class="fr2">
+      <div class="fg2"><label>ราคาทุน (฿) *</label><input id="pCo" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcSP()"></div>
+      <div class="fg2"><label>กำไร</label>
+        <div style="display:flex;gap:4px">
+          <input id="pPr" type="number" min="0" placeholder="0" oninput="calcSP()" style="flex:1">
+          <select id="pPrT" onchange="calcSP()" style="width:60px;padding:8px 5px;border:2px solid var(--g200);border-radius:var(--rs)">
+            <option value="bath">฿</option><option value="pct">%</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div id="pcalc" class="pcalc">ราคาขาย: คำนวณอัตโนมัติ</div>
+    <div class="fr2" style="margin-top:9px">
+      <div class="fg2"><label>ราคาขาย (฿) *</label><input id="pSp" type="number" min="0" step="0.01" placeholder="0.00"></div>
+      <div class="fg2"><label>สต็อกเริ่มต้น</label><input id="pSt" type="number" min="0" placeholder="0"></div>
+    </div>
+    <div class="fg2"><label>บาร์โค้ด</label><input id="pBc" placeholder="สแกนหรือพิมพ์"></div>
+    <input type="hidden" id="pId">
+    <div class="mf">
+      <button class="btn-s" onclick="saveProd()">💾 บันทึก</button>
+      <button onclick="closeM('mProd')" style="background:var(--g100);color:var(--g700)">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Category Modal -->
+<div class="modal-ov" id="mCat">
+  <div class="modal" style="max-width:350px">
+    <div class="mh"><h3>หมวดหมู่</h3><button class="mc" onclick="closeM('mCat')">✕</button></div>
+    <div class="fg2"><label>ชื่อ *</label><input id="cN" placeholder="ชื่อหมวดหมู่"></div>
+    <div class="fg2"><label>ไอคอน (Emoji)</label><input id="cIc" placeholder="🥤" style="font-size:1.4rem;text-align:center"></div>
+    <div class="fg2"><label>สี</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap" id="cPicker">
+        <div onclick="pickClr('#1a56db')" style="width:28px;height:28px;border-radius:6px;background:#1a56db;cursor:pointer;border:2px solid transparent"></div>
+        <div onclick="pickClr('#0ea271')" style="width:28px;height:28px;border-radius:6px;background:#0ea271;cursor:pointer;border:2px solid transparent"></div>
+        <div onclick="pickClr('#e02424')" style="width:28px;height:28px;border-radius:6px;background:#e02424;cursor:pointer;border:2px solid transparent"></div>
+        <div onclick="pickClr('#e3a008')" style="width:28px;height:28px;border-radius:6px;background:#e3a008;cursor:pointer;border:2px solid transparent"></div>
+        <div onclick="pickClr('#7e3af2')" style="width:28px;height:28px;border-radius:6px;background:#7e3af2;cursor:pointer;border:2px solid transparent"></div>
+        <div onclick="pickClr('#ff5a1f')" style="width:28px;height:28px;border-radius:6px;background:#ff5a1f;cursor:pointer;border:2px solid transparent"></div>
+      </div>
+    </div>
+    <input type="hidden" id="cClr" value="#1a56db">
+    <input type="hidden" id="cId">
+    <div class="mf">
+      <button class="btn-s" onclick="saveCat()">💾 บันทึก</button>
+      <button onclick="closeM('mCat')" style="background:var(--g100);color:var(--g700)">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Member Modal -->
+<div class="modal-ov" id="mMem">
+  <div class="modal" style="max-width:370px">
+    <div class="mh"><h3 id="mMemT">เพิ่มสมาชิก</h3><button class="mc" onclick="closeM('mMem')">✕</button></div>
+    <div class="fg2"><label>ชื่อ-นามสกุล *</label><input id="mN" placeholder="ชื่อสมาชิก"></div>
+    <div class="fg2"><label>เบอร์โทร *</label><input id="mP" type="tel" placeholder="0812345678"></div>
+    <div class="fg2"><label>อีเมล</label><input id="mE" type="email" placeholder="email@example.com"></div>
+    <div class="fg2"><label>วันเกิด</label><input id="mB" type="date"></div>
+    <input type="hidden" id="mId">
+    <div class="mf">
+      <button class="btn-s" onclick="saveMem()">💾 บันทึก</button>
+      <button onclick="closeM('mMem')" style="background:var(--g100);color:var(--g700)">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Receipt -->
+<div class="modal-ov" id="mRcpt">
+  <div class="modal" style="max-width:330px">
+    <div class="mh"><h3>🧾 ใบเสร็จ</h3><button class="mc" onclick="closeM('mRcpt')">✕</button></div>
+    <div id="rcptHtml" class="receipt"></div>
+    <div class="mf">
+      <button class="btn-p" onclick="window.print()">🖨️ พิมพ์</button>
+      <button onclick="closeM('mRcpt')" style="background:var(--g100);color:var(--g700)">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<!-- TX Detail -->
+<div class="modal-ov" id="mTx">
+  <div class="modal" style="max-width:370px">
+    <div class="mh"><h3>รายละเอียดบิล</h3><button class="mc" onclick="closeM('mTx')">✕</button></div>
+    <div id="txHtml"></div>
+    <div class="mf"><button onclick="closeM('mTx')" style="background:var(--g100);color:var(--g700);flex:1">ปิด</button></div>
+  </div>
+</div>
+
+<script>
+// ══ DATA ══
+const KEY='se_pos4';
+let db={
+  users:[{id:'u1',un:'admin',pw:'admin123',role:'admin',fn:'ผู้ดูแล',ln:'ระบบ',sa:false,ss:null,sh:0}],
+  cats:[
+    {id:'c1',name:'เครื่องดื่ม',ic:'🥤',cl:'#1a56db'},
+    {id:'c2',name:'อาหารสำเร็จรูป',ic:'🍜',cl:'#e3a008'},
+    {id:'c3',name:'ของใช้',ic:'🧴',cl:'#0ea271'},
+    {id:'c4',name:'ขนมขบเคี้ยว',ic:'🍿',cl:'#ff5a1f'},
+    {id:'c5',name:'ผักผลไม้',ic:'🥦',cl:'#0ea271'},
+  ],
+  prods:[
+    {id:'p1',name:'น้ำดื่มเพียวไลฟ์ 600ml',cid:'c1',em:'💧',img:null,cost:5,pr:4,prt:'bath',price:9,stk:48,bc:'8850006100050'},
+    {id:'p2',name:'โค้กกระป๋อง 325ml',cid:'c1',em:'🥤',img:null,cost:14,pr:30,prt:'pct',price:18,stk:36,bc:''},
+    {id:'p3',name:'มาม่าถ้วย',cid:'c2',em:'🍜',img:null,cost:8,pr:50,prt:'pct',price:12,stk:24,bc:''},
+    {id:'p4',name:'เลย์คลาสสิก',cid:'c4',em:'🍟',img:null,cost:18,pr:5,prt:'bath',price:23,stk:3,bc:''},
+    {id:'p5',name:'แชมพูซันซิล',cid:'c3',em:'🧴',img:null,cost:35,pr:20,prt:'pct',price:42,stk:12,bc:''},
+  ],
+  mems:[{id:'m1',name:'คุณสมชาย ใจดี',phone:'0891234567',email:'',bday:'1990-05-15',pts:250,spent:5600,ca:'2024-01-15'}],
+  txs:[],stkhist:[],daily:{},
+  cfg:{shop:'ShopEasy Convenience',addr:'',tel:'',msg:'ขอบคุณที่ใช้บริการ 🙏',low:5,vat:0,gd:''}
+};
+function loadDB(){try{const s=localStorage.getItem(KEY);if(s)db={...db,...JSON.parse(s)}}catch(e){}}
+function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+
+// ══ UTILS ══
+const fm=n=>'฿'+parseFloat(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fd=d=>new Date(d).toLocaleDateString('th-TH',{year:'numeric',month:'short',day:'numeric'});
+const fdt=d=>new Date(d).toLocaleString('th-TH',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const uid=()=>Math.random().toString(36).substr(2,9);
+const td=()=>new Date().toISOString().split('T')[0];
+const nw=()=>new Date().toISOString();
+
+function toast(msg,t='s',ms=2500){
+  const c=document.getElementById('toastC');
+  const el=document.createElement('div');el.className='toast '+t;el.textContent=msg;c.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),300)},ms);
+}
+function openM(id){document.getElementById(id).classList.add('on')}
+function closeM(id){document.getElementById(id).classList.remove('on')}
+function showScr(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on')}
+
+// ══ CLOCK ══
+setInterval(()=>{
+  const el=document.getElementById('tbTime');
+  if(el)el.textContent=new Date().toLocaleTimeString('th-TH');
+},1000);
+
+// ══ AUTH ══
+let CU=null;
+function doLogin(){
+  const u=document.getElementById('lUser').value.trim();
+  const p=document.getElementById('lPass').value;
+  const user=db.users.find(x=>x.un===u&&x.pw===p);
+  const e=document.getElementById('loginErr');
+  if(!user){e.textContent='❌ ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';e.style.display='block';return}
+  e.style.display='none';CU=user;
+  document.getElementById('tbName').textContent=user.fn+' '+user.ln;
+  document.getElementById('tbRole').textContent=user.role==='admin'?'⭐Admin':'👷Cashier';
+  document.querySelectorAll('.adm').forEach(el=>el.style.display=user.role==='admin'?'':'none');
+  showScr('sApp');renderAll();updShiftUI();updBadge();posTab('P');
+  toast('ยินดีต้อนรับ '+user.fn+'! 👋');
+}
+function doReg(){
+  const fn=document.getElementById('rFN').value.trim(),ln=document.getElementById('rLN').value.trim();
+  const un=document.getElementById('rUN').value.trim(),pw=document.getElementById('rPW').value;
+  const role=document.getElementById('rRole').value,ac=document.getElementById('rAC').value;
+  if(!fn||!ln||!un||!pw){toast('กรุณากรอกข้อมูลให้ครบ','e');return}
+  if(pw.length<6){toast('รหัสผ่านต้องมีอย่างน้อย 6 ตัว','e');return}
+  if(db.users.find(x=>x.un===un)){toast('ชื่อผู้ใช้นี้มีอยู่แล้ว','e');return}
+  if(role==='admin'&&ac!=='admin999'){toast('รหัสผู้ดูแลระบบไม่ถูกต้อง','e');return}
+  db.users.push({id:uid(),un,pw,role,fn,ln,sa:false,ss:null,sh:0});
+  saveDB();toast('สมัครสำเร็จ! 🎉');showScr('sLogin');
+}
+function doLogout(){
+  if(CU&&CU.sa){if(!confirm('ยังมีกะทำงาน ออกจากระบบ?'))return;endShift()}
+  CU=null;cart=[];selMb=null;showScr('sLogin');
+}
+
+// ══ SHIFT ══
+function toggleShift(){
+  if(!CU.sa){CU.sa=true;CU.ss=nw();toast('เริ่มกะทำงาน ✅')}
+  else{endShift();toast('สิ้นสุดกะทำงาน')}
+  const i=db.users.findIndex(u=>u.id===CU.id);
+  if(i>=0)db.users[i]={...db.users[i],sa:CU.sa,ss:CU.ss,sh:CU.sh};
+  saveDB();updShiftUI();renderStaff();
+}
+function endShift(){
+  if(CU.ss){CU.sh=(CU.sh||0)+(Date.now()-new Date(CU.ss))/3600000}
+  CU.sa=false;CU.ss=null;
+}
+function updShiftUI(){
+  if(!CU)return;
+  const btn=document.getElementById('shBtn'),info=document.getElementById('shInfo');
+  if(CU.sa){btn.textContent='สิ้นสุดกะ';btn.style.background='var(--red)';info.textContent='เริ่มกะ: '+fdt(CU.ss)}
+  else{btn.textContent='เริ่มกะ';btn.style.background='var(--green)';info.textContent='ยังไม่ได้เริ่มกะ'}
+}
+
+// ══ NAV ══
+function goPage(pid,tab){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.ntab').forEach(t=>t.classList.remove('on'));
+  document.getElementById(pid).classList.add('on');tab.classList.add('on');
+  if(pid==='pgRpt')loadRpt();
+}
+
+// ══ POS TABS (mobile) ══
+function posTab(v){
+  const isP=v==='P';
+  document.getElementById('ptP').classList.toggle('on',isP);
+  document.getElementById('ptC').classList.toggle('on',!isP);
+  document.getElementById('posProds').classList.toggle('on',isP);
+  document.getElementById('posCartPanel').classList.toggle('on',!isP);
+}
+function updBadge(){
+  document.getElementById('cBadge').textContent=cart.reduce((s,i)=>s+i.qty,0);
+}
+
+// ══ CATEGORIES ══
+let selClr='#1a56db';
+function renderCats(){
+  const cb=document.getElementById('catBar');
+  cb.innerHTML=`<div class="cbt ${curCat==='all'?'on':''}" onclick="filterCat('all',this)">ทั้งหมด</div>`;
+  db.cats.forEach(c=>cb.innerHTML+=`<div class="cbt ${curCat===c.id?'on':''}" onclick="filterCat('${c.id}',this)">${c.ic} ${c.name}</div>`);
+  const cg=document.getElementById('catGrid');
+  if(cg){cg.innerHTML='';db.cats.forEach(c=>{
+    const cnt=db.prods.filter(p=>p.cid===c.id).length;
+    cg.innerHTML+=`<div class="card" style="padding:13px;display:flex;align-items:center;gap:10px">
+      <div style="width:42px;height:42px;border-radius:10px;background:${c.cl}22;display:flex;align-items:center;justify-content:center;font-size:1.35rem">${c.ic}</div>
+      <div style="flex:1"><div style="font-weight:700">${c.name}</div><div style="font-size:.73rem;color:var(--g500)">${cnt} สินค้า</div></div>
+      <div style="display:flex;gap:4px"><button class="btn-w" style="padding:5px 8px" onclick="editCat('${c.id}')">✏️</button><button class="btn-d" style="padding:5px 8px" onclick="delCat('${c.id}')">🗑️</button></div>
+    </div>`;
+  })}
+  const pCt=document.getElementById('pCt'),plCt=document.getElementById('plCat');
+  if(pCt)pCt.innerHTML=db.cats.map(c=>`<option value="${c.id}">${c.ic} ${c.name}</option>`).join('');
+  if(plCt)plCt.innerHTML='<option value="">ทุกหมวด</option>'+db.cats.map(c=>`<option value="${c.id}">${c.ic} ${c.name}</option>`).join('');
+}
+function openCM(id=null){
+  document.getElementById('cId').value=id||'';
+  if(id){const c=db.cats.find(x=>x.id===id);document.getElementById('cN').value=c.name;document.getElementById('cIc').value=c.ic;selClr=c.cl}
+  else{document.getElementById('cN').value='';document.getElementById('cIc').value='';selClr='#1a56db'}
+  document.getElementById('cClr').value=selClr;openM('mCat');
+}
+function editCat(id){openCM(id)}
+function pickClr(c){selClr=c;document.getElementById('cClr').value=c;
+  document.querySelectorAll('#cPicker div').forEach(el=>el.style.border=el.style.background===c?'2px solid #111':'2px solid transparent')}
+function saveCat(){
+  const name=document.getElementById('cN').value.trim(),ic=document.getElementById('cIc').value.trim()||'📦',cl=document.getElementById('cClr').value,eid=document.getElementById('cId').value;
+  if(!name){toast('กรุณากรอกชื่อ','e');return}
+  if(eid){const i=db.cats.findIndex(c=>c.id===eid);db.cats[i]={...db.cats[i],name,ic,cl}}
+  else db.cats.push({id:uid(),name,ic,cl});
+  saveDB();renderAll();closeM('mCat');toast('บันทึกหมวดหมู่ ✅');
+}
+function delCat(id){if(!confirm('ลบหมวดหมู่นี้?'))return;db.cats=db.cats.filter(c=>c.id!==id);saveDB();renderAll();toast('ลบแล้ว')}
+
+// ══ PRODUCTS ══
+let curCat='all',prodImg=null;
+function getPI(p){if(p.img)return`<img src="${p.img}" style="width:100%;height:100%;object-fit:cover;border-radius:7px">`;return p.em||'📦'}
+function renderPG(){
+  const g=document.getElementById('pgrid');
+  const s=(document.getElementById('srch').value||'').toLowerCase();
+  const prods=db.prods.filter(p=>(curCat==='all'||p.cid===curCat)&&(!s||p.name.toLowerCase().includes(s)||(p.bc||'').includes(s)));
+  if(!prods.length){g.innerHTML='<div class="eg-box"><div class="ee">🔍</div><p>ไม่พบสินค้า</p></div>';return}
+  g.innerHTML=prods.map(p=>`<div class="pcard ${p.stk<=0?'oos':''}" onclick="addToCart('${p.id}')">
+    <div class="pimg">${getPI(p)}</div>
+    <div class="pname">${p.name}</div>
+    <div class="pprice">${fm(p.price)}</div>
+    <div class="pstk ${p.stk>0&&p.stk<=db.cfg.low?'lo':''}">${p.stk<=0?'❌ หมด':p.stk<=db.cfg.low?'⚠️ '+p.stk:'📦 '+p.stk}</div>
+  </div>`).join('');
+}
+function filterCat(id,btn){curCat=id;document.querySelectorAll('.cat-bar .cbt').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderPG()}
+function filterP(){renderPG()}
+function renderPL(){
+  const b=document.getElementById('plBody');if(!b)return;
+  const s=(document.getElementById('plSrch')?.value||'').toLowerCase(),cf=document.getElementById('plCat')?.value||'';
+  const prods=db.prods.filter(p=>(!s||p.name.toLowerCase().includes(s))&&(!cf||p.cid===cf));
+  const low=db.cfg.low,lw=document.getElementById('lowWarn');
+  if(lw){const hl=db.prods.filter(p=>p.stk<=low&&p.stk>0).length,ho=db.prods.filter(p=>p.stk<=0).length;
+    if(hl||ho){lw.style.display='block';lw.textContent='⚠️ ใกล้หมด '+hl+' | หมดสต็อก '+ho+' รายการ'}else lw.style.display='none'}
+  b.innerHTML=prods.map(p=>{
+    const cat=db.cats.find(c=>c.id===p.cid),mg=p.price-p.cost,mgp=p.cost>0?((mg/p.cost)*100).toFixed(0):0;
+    const sb=p.stk<=0?'<span class="badge br">หมด</span>':p.stk<=low?`<span class="badge bw">${p.stk}</span>`:`<span class="badge bg">${p.stk}</span>`;
+    return`<tr>
+      <td><div style="width:36px;height:36px;border-radius:6px;background:var(--g100);display:flex;align-items:center;justify-content:center;font-size:1.1rem;overflow:hidden">${getPI(p)}</div></td>
+      <td><strong>${p.name}</strong>${p.bc?`<div style="font-size:.68rem;color:var(--g400)">${p.bc}</div>`:''}</td>
+      <td>${cat?cat.ic+' '+cat.name:'-'}</td>
+      <td>${fm(p.cost)}</td>
+      <td>${fm(mg)}<span style="color:var(--g400);font-size:.7rem"> (${mgp}%)</span></td>
+      <td><strong>${fm(p.price)}</strong></td>
+      <td>${sb}</td>
+      <td><div style="display:flex;gap:4px"><button class="btn-w" style="padding:4px 8px" onclick="editProd('${p.id}')">✏️</button><button class="btn-d" style="padding:4px 8px" onclick="delProd('${p.id}')">🗑️</button></div></td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="8" style="text-align:center;padding:28px;color:var(--g400)">ไม่พบสินค้า</td></tr>';
+}
+function openPM(id=null){
+  document.getElementById('pId').value=id||'';
+  document.getElementById('mProdT').textContent=id?'แก้ไขสินค้า':'เพิ่มสินค้าใหม่';
+  if(id){const p=db.prods.find(x=>x.id===id);
+    document.getElementById('pN').value=p.name;document.getElementById('pCt').value=p.cid;
+    document.getElementById('pEm').value=p.em||'';document.getElementById('pCo').value=p.cost;
+    document.getElementById('pPr').value=p.pr;document.getElementById('pPrT').value=p.prt||'bath';
+    document.getElementById('pSp').value=p.price;document.getElementById('pSt').value=p.stk;
+    document.getElementById('pBc').value=p.bc||'';
+    prodImg=p.img||null;
+    if(prodImg){document.getElementById('pImgPrev').style.display='flex';document.getElementById('pImgEl').src=prodImg}
+    else document.getElementById('pImgPrev').style.display='none';calcSP();
+  }else{
+    ['pN','pCo','pPr','pSp','pBc'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('pEm').value='📦';document.getElementById('pSt').value=0;
+    document.getElementById('pPrT').value='bath';document.getElementById('pImgPrev').style.display='none';
+    document.getElementById('pcalc').textContent='ราคาขาย: คำนวณอัตโนมัติ';prodImg=null;
+  }
+  openM('mProd');
+}
+function editProd(id){openPM(id)}
+function calcSP(){
+  const cost=parseFloat(document.getElementById('pCo').value)||0,pr=parseFloat(document.getElementById('pPr').value)||0,t=document.getElementById('pPrT').value;
+  let sell=t==='bath'?cost+pr:cost*(1+pr/100);sell=Math.ceil(sell*100)/100;
+  if(!isNaN(sell)&&sell>0){document.getElementById('pSp').value=sell.toFixed(2);
+    document.getElementById('pcalc').textContent='ราคาขาย: '+fm(sell)+' | กำไร: '+fm(sell-cost)+' ('+(cost>0?((sell-cost)/cost*100).toFixed(1):0)+'%)'}
+}
+function prevImg(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{prodImg=ev.target.result;document.getElementById('pImgPrev').style.display='flex';document.getElementById('pImgEl').src=prodImg};r.readAsDataURL(f)}
+function clrImg(){prodImg=null;document.getElementById('pImgPrev').style.display='none';document.getElementById('pImg').value=''}
+function saveProd(){
+  const name=document.getElementById('pN').value.trim(),cid=document.getElementById('pCt').value;
+  const em=document.getElementById('pEm').value.trim()||'📦',cost=parseFloat(document.getElementById('pCo').value)||0;
+  const pr=parseFloat(document.getElementById('pPr').value)||0,prt=document.getElementById('pPrT').value;
+  const price=parseFloat(document.getElementById('pSp').value)||0,stk=parseInt(document.getElementById('pSt').value)||0;
+  const bc=document.getElementById('pBc').value.trim(),eid=document.getElementById('pId').value;
+  if(!name||!cid||!price){toast('กรุณากรอกข้อมูลให้ครบ','e');return}
+  const obj={name,cid,em,img:prodImg,cost,pr,prt,price,stk,bc};
+  if(eid){const i=db.prods.findIndex(p=>p.id===eid);db.prods[i]={...db.prods[i],...obj};toast('แก้ไขสำเร็จ ✅')}
+  else{db.prods.push({id:uid(),...obj});toast('เพิ่มสินค้าสำเร็จ ✅')}
+  saveDB();renderAll();closeM('mProd');
+}
+function delProd(id){if(!confirm('ลบสินค้านี้?'))return;db.prods=db.prods.filter(p=>p.id!==id);saveDB();renderAll();toast('ลบสินค้าแล้ว')}
+
+// ══ STOCK ══
+function renderStockSel(){
+  const s=document.getElementById('stP');if(!s)return;
+  s.innerHTML='<option value="">-- เลือกสินค้า --</option>'+db.prods.map(p=>`<option value="${p.id}">${p.name} (สต็อก: ${p.stk})</option>`).join('');
+}
+function addStock(){
+  const pid=document.getElementById('stP').value,qty=parseInt(document.getElementById('stQ').value)||0;
+  const cost=parseFloat(document.getElementById('stC').value)||null,note=document.getElementById('stN').value.trim();
+  if(!pid||qty<=0){toast('เลือกสินค้าและใส่จำนวน','e');return}
+  const i=db.prods.findIndex(p=>p.id===pid);db.prods[i].stk+=qty;
+  if(cost)db.prods[i].cost=cost;
+  db.stkhist.unshift({id:uid(),pid,pname:db.prods[i].name,qty,cost:cost||db.prods[i].cost,note,by:CU.fn+' '+CU.ln,at:nw()});
+  saveDB();renderAll();['stQ','stC','stN'].forEach(id=>document.getElementById(id).value='');
+  toast('เพิ่มสต็อก +'+qty+' ชิ้น ✅');
+}
+function renderStockHist(){
+  const b=document.getElementById('stBody');if(!b)return;
+  b.innerHTML=db.stkhist.slice(0,50).map(h=>`<tr><td style="white-space:nowrap;font-size:.78rem">${fdt(h.at)}</td><td>${h.pname}</td><td><span class="badge bg">+${h.qty}</span></td><td>${fm(h.cost)}</td><td>${h.note||'-'}</td><td>${h.by}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:22px;color:var(--g400)">ไม่มีประวัติ</td></tr>';
+}
+
+// ══ MEMBERS ══
+let selMb=null;
+function openMM(id=null){
+  document.getElementById('mId').value=id||'';
+  document.getElementById('mMemT').textContent=id?'แก้ไขสมาชิก':'เพิ่มสมาชิกใหม่';
+  if(id){const m=db.mems.find(x=>x.id===id);document.getElementById('mN').value=m.name;document.getElementById('mP').value=m.phone;document.getElementById('mE').value=m.email||'';document.getElementById('mB').value=m.bday||''}
+  else['mN','mP','mE','mB'].forEach(f=>document.getElementById(f).value='');
+  openM('mMem');
+}
+function saveMem(){
+  const name=document.getElementById('mN').value.trim(),phone=document.getElementById('mP').value.trim();
+  const email=document.getElementById('mE').value.trim(),bday=document.getElementById('mB').value,eid=document.getElementById('mId').value;
+  if(!name||!phone){toast('กรุณากรอกชื่อและเบอร์โทร','e');return}
+  if(!eid&&db.mems.find(m=>m.phone===phone)){toast('เบอร์โทรนี้มีอยู่แล้ว','e');return}
+  if(eid){const i=db.mems.findIndex(m=>m.id===eid);db.mems[i]={...db.mems[i],name,phone,email,bday};toast('แก้ไขสำเร็จ ✅')}
+  else{db.mems.push({id:uid(),name,phone,email,bday,pts:0,spent:0,ca:td()});toast('เพิ่มสมาชิก 🎉')}
+  saveDB();renderML();closeM('mMem');
+}
+function renderML(){
+  const b=document.getElementById('mlBody');if(!b)return;
+  const s=(document.getElementById('mlSrch')?.value||'').toLowerCase();
+  b.innerHTML=db.mems.filter(m=>!s||m.name.toLowerCase().includes(s)||m.phone.includes(s)).map(m=>`<tr>
+    <td><strong>${m.name}</strong></td><td>${m.phone}</td><td><span class="badge bp">⭐ ${m.pts||0}</span></td>
+    <td>${fm(m.spent||0)}</td><td>${m.ca?fd(m.ca):'-'}</td>
+    <td><div style="display:flex;gap:4px"><button class="btn-w" style="padding:4px 8px" onclick="openMM('${m.id}')">✏️</button><button class="btn-d" style="padding:4px 8px" onclick="delMem('${m.id}')">🗑️</button></div></td>
+  </tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:22px;color:var(--g400)">ไม่พบสมาชิก</td></tr>';
+}
+function delMem(id){if(!confirm('ลบสมาชิก?'))return;db.mems=db.mems.filter(m=>m.id!==id);saveDB();renderML();toast('ลบแล้ว')}
+function srchMb(){
+  const v=document.getElementById('mbSrch').value.trim();const fd=document.getElementById('mbFound');
+  if(v.length<3){selMb=null;fd.style.display='none';return}
+  const m=db.mems.find(m=>m.phone.includes(v));
+  if(m){selMb=m;fd.style.display='block';fd.textContent='✅ '+m.name+' | แต้ม: '+m.pts}
+  else{selMb=null;fd.style.display='none'}
+}
+function clrMb(){selMb=null;document.getElementById('mbSrch').value='';document.getElementById('mbFound').style.display='none'}
+
+// ══ CART ══
+let cart=[],payM='cash';
+function addToCart(pid){
+  const p=db.prods.find(x=>x.id===pid);if(!p||p.stk<=0)return;
+  const ex=cart.find(x=>x.id===pid);
+  if(ex){if(ex.qty>=p.stk){toast('สินค้าไม่พอในสต็อก','w');return}ex.qty++}
+  else cart.push({id:pid,name:p.name,price:p.price,cost:p.cost,qty:1,max:p.stk});
+  renderCart();updSum();updBadge();
+  // auto switch to cart tab on mobile
+  if(window.innerWidth<768)posTab('C');
+}
+function updQ(pid,d){
+  const i=cart.findIndex(x=>x.id===pid);if(i<0)return;
+  cart[i].qty+=d;
+  if(cart[i].qty<=0)cart.splice(i,1);
+  else{const p=db.prods.find(x=>x.id===pid);if(p&&cart[i].qty>p.stk){cart[i].qty=p.stk;toast('จำนวนเกินสต็อก','w')}}
+  renderCart();updSum();updBadge();
+}
+function clearCart(){
+  if(!cart.length)return;if(!confirm('ล้างรายการ?'))return;
+  cart=[];selMb=null;clrMb();document.getElementById('discV').value=0;document.getElementById('cashIn').value='';
+  renderCart();updSum();updBadge();
+}
+function renderCart(){
+  const el=document.getElementById('cartList');
+  if(!cart.length){el.innerHTML='<div class="cart-empty"><div class="ce">🛒</div><p>ยังไม่มีสินค้า<br>กดแท็บ "เลือกสินค้า" เพื่อเพิ่ม</p></div>';return}
+  el.innerHTML=cart.map(ci=>`<div class="ci">
+    <div class="ci-info"><div class="ci-name">${ci.name}</div><div class="ci-up">${fm(ci.price)} × ${ci.qty}</div></div>
+    <div class="ci-ctrl">
+      <button class="qb m" onclick="updQ('${ci.id}',-1)">−</button>
+      <span class="qn">${ci.qty}</span>
+      <button class="qb p" onclick="updQ('${ci.id}',1)">+</button>
+    </div>
+    <div class="ci-tot">${fm(ci.price*ci.qty)}</div>
+  </div>`).join('');
+}
+function getTots(){
+  const sub=cart.reduce((s,i)=>s+i.price*i.qty,0);
+  const dv=parseFloat(document.getElementById('discV').value)||0,dt=document.getElementById('discT').value;
+  let disc=dt==='pct'?sub*(dv/100):dv;disc=Math.min(disc,sub);
+  return{sub,disc,tot:sub-disc};
+}
+function updSum(){
+  const{sub,disc,tot}=getTots();
+  document.getElementById('sSub').textContent=fm(sub);
+  document.getElementById('sDisc').textContent='-'+fm(disc);
+  document.getElementById('sTot').textContent=fm(tot);
+  calcChg();
+  const btn=document.getElementById('btnPay');
+  btn.disabled=cart.length===0||tot<=0;
+  btn.textContent=cart.length===0?'✅ ชำระเงิน':'✅ ชำระ '+fm(tot);
+}
+function calcChg(){
+  const{tot}=getTots(),cash=parseFloat(document.getElementById('cashIn').value)||0,cr=document.getElementById('sChgRow');
+  if(payM==='cash'&&cash>0){cr.style.display='flex';document.getElementById('sChg').textContent=fm(Math.max(0,cash-tot));cr.style.color=cash>=tot?'var(--green)':'var(--red)'}
+  else cr.style.display='none';
+}
+function setPayM(m){
+  payM=m;
+  document.getElementById('pmCash').classList.toggle('on',m==='cash');
+  document.getElementById('pmTrans').classList.toggle('on',m==='transfer');
+  document.getElementById('cashSec').style.display=m==='cash'?'block':'none';
+  document.getElementById('transSec').style.display=m==='transfer'?'block':'none';
+  calcChg();
+}
+function qc(n){document.getElementById('cashIn').value=n;calcChg()}
+function qcEx(){const{tot}=getTots();document.getElementById('cashIn').value=tot.toFixed(2);calcChg()}
+function checkout(){
+  if(!cart.length)return;
+  const{sub,disc,tot}=getTots(),cash=parseFloat(document.getElementById('cashIn').value)||0;
+  if(payM==='cash'&&cash<tot){toast('รับเงินไม่พอ','e');return}
+  const chg=payM==='cash'?cash-tot:0;
+  cart.forEach(ci=>{const i=db.prods.findIndex(p=>p.id===ci.id);if(i>=0)db.prods[i].stk-=ci.qty});
+  const profit=cart.reduce((s,ci)=>{const p=db.prods.find(x=>x.id===ci.id);return s+((ci.price-(p?.cost||0))*ci.qty)},0)-disc;
+  const txId='TX'+Date.now();
+  const tx={id:txId,items:[...cart],sub,disc,tot,pm:payM,cash,chg,profit,mid:selMb?.id||null,mn:selMb?.name||null,by:CU.fn+' '+CU.ln,at:nw(),date:td()};
+  db.txs.unshift(tx);
+  const t=td();if(!db.daily[t])db.daily[t]={tot:0,cash:0,tf:0,cnt:0,profit:0,items:0};
+  db.daily[t].tot+=tot;db.daily[t][payM==='cash'?'cash':'tf']+=tot;
+  db.daily[t].cnt++;db.daily[t].profit+=profit;
+  db.daily[t].items+=cart.reduce((s,i)=>s+i.qty,0);
+  if(selMb){const mi=db.mems.findIndex(m=>m.id===selMb.id);if(mi>=0){db.mems[mi].pts+=Math.floor(tot/10);db.mems[mi].spent+=tot}}
+  saveDB();showRcpt(tx,chg);
+  cart=[];selMb=null;clrMb();document.getElementById('discV').value=0;document.getElementById('cashIn').value='';
+  renderCart();updSum();updBadge();renderAll();
+  toast('ชำระเงินสำเร็จ! 🎉');posTab('P');
+}
+function showRcpt(tx,chg){
+  document.getElementById('rcptHtml').innerHTML=`
+    <div class="rt">${db.cfg.shop}</div>
+    <div style="text-align:center;font-size:.73rem;color:var(--g500);margin-bottom:5px">${db.cfg.addr||''}</div>
+    <div class="rln"></div>
+    <div class="rr"><span>เลขที่</span><span>${tx.id}</span></div>
+    <div class="rr"><span>วันที่</span><span>${fdt(tx.at)}</span></div>
+    <div class="rr"><span>พนักงาน</span><span>${tx.by}</span></div>
+    ${tx.mn?'<div class="rr"><span>สมาชิก</span><span>'+tx.mn+'</span></div>':''}
+    <div class="rln"></div>
+    ${tx.items.map(i=>`<div class="rr"><span>${i.name.substring(0,22)} ×${i.qty}</span><span>${fm(i.price*i.qty)}</span></div>`).join('')}
+    <div class="rln"></div>
+    <div class="rr"><span>รวม</span><span>${fm(tx.sub)}</span></div>
+    ${tx.disc>0?'<div class="rr"><span>ส่วนลด</span><span>-'+fm(tx.disc)+'</span></div>':''}
+    <div class="rr rtot"><span>💰 ยอดรวม</span><span>${fm(tx.tot)}</span></div>
+    <div class="rln"></div>
+    <div class="rr"><span>ชำระ (${tx.pm==='cash'?'เงินสด':'โอน'})</span><span>${fm(tx.pm==='cash'?tx.cash:tx.tot)}</span></div>
+    ${tx.pm==='cash'?'<div class="rr"><span>เงินทอน</span><span>'+fm(chg)+'</span></div>':''}
+    <div class="rln"></div>
+    <div style="text-align:center;margin-top:5px">${db.cfg.msg}</div>`;
+  openM('mRcpt');
+}
+
+// ══ REPORTS ══
+function setTd(){const t=td();document.getElementById('dFrom').value=t;document.getElementById('dTo').value=t}
+function setMo(){const d=new Date();document.getElementById('dFrom').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01';document.getElementById('dTo').value=td()}
+function loadRpt(){
+  const from=document.getElementById('dFrom').value,to=document.getElementById('dTo').value;if(!from||!to)return;
+  const txs=db.txs.filter(t=>t.date>=from&&t.date<=to);
+  const ts=txs.reduce((s,t)=>s+t.tot,0),ca=txs.filter(t=>t.pm==='cash').reduce((s,t)=>s+t.tot,0);
+  const tf=txs.filter(t=>t.pm==='transfer').reduce((s,t)=>s+t.tot,0);
+  const it=txs.reduce((s,t)=>s+t.items.reduce((ss,i)=>ss+i.qty,0),0),pr=txs.reduce((s,t)=>s+t.profit,0);
+  document.getElementById('rTs').textContent=fm(ts);document.getElementById('rCa').textContent=fm(ca);
+  document.getElementById('rTr').textContent=fm(tf);document.getElementById('rBl').textContent=txs.length;
+  document.getElementById('rIt').textContent=it;document.getElementById('rPr').textContent=fm(pr);
+  const days={};
+  txs.forEach(t=>{if(!days[t.date])days[t.date]={tot:0,cash:0,tf:0,cnt:0,profit:0};
+    days[t.date].tot+=t.tot;days[t.date][t.pm==='cash'?'cash':'tf']+=t.tot;days[t.date].cnt++;days[t.date].profit+=t.profit});
+  document.getElementById('dayBody').innerHTML=Object.entries(days).sort((a,b)=>b[0].localeCompare(a[0])).map(([d,v])=>`<tr>
+    <td>${fd(d)}</td><td>${v.cnt}</td><td><strong>${fm(v.tot)}</strong></td><td>${fm(v.cash)}</td><td>${fm(v.tf)}</td>
+    <td style="color:var(--green);font-weight:700">${fm(v.profit)}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:22px;color:var(--g400)">ไม่มีข้อมูล</td></tr>';
+  document.getElementById('txBody').innerHTML=txs.map(t=>`<tr>
+    <td style="font-size:.72rem">${t.id.substring(0,12)}</td>
+    <td style="white-space:nowrap;font-size:.76rem">${fdt(t.at)}</td>
+    <td><span class="badge ${t.pm==='cash'?'bg':'bp'}">${t.pm==='cash'?'💵 สด':'📲 โอน'}</span></td>
+    <td><strong>${fm(t.tot)}</strong></td><td>${t.by}</td>
+    <td><button onclick="showTxD('${t.id}')" style="padding:3px 8px;background:var(--primary-lt);color:var(--primary);border-radius:5px;font-size:.73rem;font-weight:700">ดู</button></td>
+  </tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:22px;color:var(--g400)">ไม่มีรายการ</td></tr>';
+}
+function showTxD(txId){
+  const tx=db.txs.find(t=>t.id===txId);if(!tx)return;
+  document.getElementById('txHtml').innerHTML=`<div style="font-size:.86rem">
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="color:var(--g500)">เลขที่</span><strong style="font-size:.78rem">${tx.id}</strong></div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="color:var(--g500)">วันที่</span><span>${fdt(tx.at)}</span></div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="color:var(--g500)">พนักงาน</span><span>${tx.by}</span></div>
+    ${tx.mn?'<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="color:var(--g500)">สมาชิก</span><span>'+tx.mn+'</span></div>':''}
+    <hr style="margin:9px 0;border-color:var(--g200)">
+    ${tx.items.map(i=>'<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>'+i.name+' ×'+i.qty+'</span><span>'+fm(i.price*i.qty)+'</span></div>').join('')}
+    <hr style="margin:9px 0;border-color:var(--g200)">
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>รวม</span><span>${fm(tx.sub)}</span></div>
+    ${tx.disc>0?'<div style="display:flex;justify-content:space-between;margin-bottom:4px;color:var(--green)"><span>ส่วนลด</span><span>-'+fm(tx.disc)+'</span></div>':''}
+    <div style="display:flex;justify-content:space-between;font-size:.98rem;font-weight:800"><span>ยอดรวม</span><span>${fm(tx.tot)}</span></div>
+    <hr style="margin:9px 0;border-color:var(--g200)">
+    <div style="display:flex;justify-content:space-between"><span>ชำระโดย</span><span class="badge ${tx.pm==='cash'?'bg':'bp'}">${tx.pm==='cash'?'💵 สด':'📲 โอน'}</span></div>
+    ${tx.pm==='cash'?'<div style="display:flex;justify-content:space-between;margin-top:4px"><span>รับเงิน</span><span>'+fm(tx.cash)+'</span></div><div style="display:flex;justify-content:space-between;margin-top:4px;color:var(--green);font-weight:700"><span>เงินทอน</span><span>'+fm(tx.chg)+'</span></div>':''}
+    <div style="display:flex;justify-content:space-between;margin-top:4px;color:var(--green)"><span>กำไร</span><span>${fm(tx.profit)}</span></div>
+  </div>`;openM('mTx');
+}
+
+// ══ STAFF ══
+function renderStaff(){
+  const b=document.getElementById('sfBody');if(!b)return;
+  b.innerHTML=db.users.map(u=>`<tr>
+    <td>${u.fn} ${u.ln}</td><td>${u.un}</td>
+    <td><span class="badge ${u.role==='admin'?'bp':'bx'}">${u.role==='admin'?'⭐Admin':'👷Cashier'}</span></td>
+    <td>${u.sa?'<span class="badge bg">🟢 ทำงาน</span>':'<span class="badge bx">⭕ ว่าง</span>'}</td>
+    <td>${((u.sh||0)).toFixed(1)} ชม.</td>
+    <td>${u.id!==CU?.id?'<button class="btn-d" style="padding:4px 8px" onclick="delStaff(\''+u.id+'\')">ลบ</button>':'-'}</td>
+  </tr>`).join('');
+}
+function delStaff(id){if(!confirm('ลบพนักงาน?'))return;db.users=db.users.filter(u=>u.id!==id);saveDB();renderStaff();toast('ลบแล้ว')}
+
+// ══ SETTINGS ══
+function loadSt(){
+  const c=db.cfg,map={sShop:'shop',sAddr:'addr',sTel:'tel',sMsg:'msg',sLow:'low',sVat:'vat',sGd:'gd'};
+  Object.entries(map).forEach(([elId,key])=>{const el=document.getElementById(elId);if(el)el.value=c[key]||''});
+}
+function saveSt(){
+  db.cfg.shop=document.getElementById('sShop').value;db.cfg.addr=document.getElementById('sAddr').value;
+  db.cfg.tel=document.getElementById('sTel').value;db.cfg.msg=document.getElementById('sMsg').value;
+  db.cfg.low=parseInt(document.getElementById('sLow').value)||5;db.cfg.vat=parseFloat(document.getElementById('sVat').value)||0;
+  saveDB();toast('บันทึกตั้งค่าสำเร็จ ✅');
+}
+function saveGd(){db.cfg.gd=document.getElementById('sGd').value;saveDB();toast('บันทึก URL แล้ว ✅')}
+async function testGd(){
+  if(!db.cfg.gd){toast('กรุณาใส่ URL ก่อน','w');return}
+  toast('กำลังทดสอบ...','w',1500);
+  try{await fetch(db.cfg.gd+'?action=ping',{mode:'no-cors'});toast('เชื่อมต่อสำเร็จ ✅')}
+  catch(e){toast('เชื่อมต่อไม่ได้ ❌','e')}
+}
+
+// ══ RENDER ALL ══
+function renderAll(){
+  renderCats();renderPG();renderPL();renderML();renderStockSel();renderStockHist();renderStaff();loadSt();
+}
+
+// ══ BARCODE ══
+let bcB='',bcT=null;
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;
+  if(e.key==='Enter'&&bcB.length>3){
+    const p=db.prods.find(x=>(x.bc||'')=== bcB.trim());
+    if(p){addToCart(p.id);toast('เพิ่ม: '+p.name,'s',1500)}
+    bcB='';
+  }else if(e.key.length===1){bcB+=e.key;clearTimeout(bcT);bcT=setTimeout(()=>bcB='',300)}
+});
+
+// ══ INIT ══
+window.onload=()=>{
+  loadDB();
+  setTimeout(()=>{document.getElementById('sLoad').classList.remove('on');showScr('sLogin')},1700);
+  setTd();
+};
+</script>
+</body>
+</html>
